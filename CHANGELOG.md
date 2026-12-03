@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- For a version range or bare name, a target where the newest matching release has no file pip would take now shows `unknown` rather than `missing`, since pip installs an older release in the range that has one; pinned versions and lockfiles still show `missing`.
 - Add a read-only MCP `check_project` tool to discover a project's input and deployment targets before checking wheels and suggesting fixes; return no verdict when targets cannot be determined. (#919, thanks [@AdityaSreevatsaK](https://github.com/AdityaSreevatsaK))
 - Docs: a copy-paste block for your project's `AGENTS.md` makes any coding agent (Codex, Copilot's coding agent, Cursor, Jules, Amp) check wheels with wheelgap before it changes dependencies, the Python version or a Dockerfile's base image, with the targets from `[tool.wheelgap]` ([AI coding agents](https://wheelgap.github.io/wheelgap/agents/#for-your-projects-agentsmd)) (#918, thanks [@200msEthan](https://github.com/200msEthan))
 - `--lockdown-format env` (or `dockerfile`) prints the `wheelgap lockdown` plan as uv's environment variables (`UV_NO_BUILD=1` and a space-separated `UV_NO_BINARY_PACKAGE`, quoted only in the Dockerfile form) for a CI job or a Dockerfile instead of settings-file lines, with the form in `--json`'s `lockdown.format`; a requirements file is refused since pip's `PIP_ONLY_BINARY` / `PIP_NO_BINARY` order hasn't been checked (#927, thanks [@Franky100-pig](https://github.com/Franky100-pig))

@@ -1,4 +1,5 @@
 import pytest
+from conftest import FAKE_INDEX
 
 from wheelgap.check import (
     ConflictWorld,
@@ -11,7 +12,7 @@ from wheelgap.check import (
     status_for,
 )
 from wheelgap.pypi import fill_all
-from wheelgap.sources import Package, Source, load_inputs
+from wheelgap.sources import Package, Source, load_inputs, requirement_to_package
 from wheelgap.targets import build_targets
 
 
@@ -229,6 +230,83 @@ def test_requirements_against_fake_index(fixtures, fake_pypi):
     }
     assert next(p for p in packages if p.name == "unpinned").version == "4.2"
     assert not any("localpkg" in c for c in fake_pypi)
+
+
+def test_range_whose_newest_release_lacks_a_file_is_unknown(fake_pypi, monkeypatch):
+    # pip would install rangefall 1.0 here, so a range's newest release without a file is `unknown`, not `missing`.
+    # The newest release has a wheel for Windows only (#929): a range that takes it has no Linux file.
+    monkeypatch.setitem(
+        FAKE_INDEX,
+        "rangefall",
+        {
+            "1.0": ["rangefall-1.0-cp313-cp313-manylinux_2_17_x86_64.whl"],
+            "2.0": ["rangefall-2.0-cp313-cp313-win_amd64.whl"],
+        },
+    )
+    (lin,) = build_targets(["3.13"], ["linux-x86_64"])
+    ranged = requirement_to_package("rangefall>=1.0", "requirements.txt")
+    pinned = requirement_to_package("rangefall==2.0", "requirements.txt")
+    fill_all([ranged, pinned])
+    ranged_row, pinned_row = check([Source("x", [ranged, pinned])], [lin])
+    assert ranged_row.results[lin] is Status.UNKNOWN
+    assert "older release" in ranged_row.unknown_reasons[lin]
+    assert pinned_row.results[lin] is Status.MISSING
+
+
+def test_only_binary_range_whose_newest_release_has_only_an_sdist_is_unknown(fake_pypi, monkeypatch):
+    # --only-binary makes pip skip the newest release's sdist, so an older release with a wheel may install (#929).
+    monkeypatch.setitem(
+        FAKE_INDEX,
+        "sdistfall",
+        {
+            "1.0": ["sdistfall-1.0-cp313-cp313-manylinux_2_17_x86_64.whl"],
+            "2.0": ["sdistfall-2.0.tar.gz"],
+        },
+    )
+    (lin,) = build_targets(["3.13"], ["linux-x86_64"])
+    ranged = requirement_to_package("sdistfall>=1.0", "requirements.txt")
+    ranged.only_binary = True
+    fill_all([ranged])
+    (row,) = check([Source("x", [ranged])], [lin])
+    assert row.results[lin] is Status.UNKNOWN
+    assert "older release" in row.unknown_reasons[lin]
+
+
+def test_range_whose_newest_release_has_an_sdist_it_cannot_build_stays_missing(fake_pypi, monkeypatch):
+    # pip still takes that sdist and fails to build it on Pyodide, so no older release is installed instead (#929).
+    monkeypatch.setitem(
+        FAKE_INDEX,
+        "sdistfall",
+        {
+            "1.0": ["sdistfall-1.0-cp313-cp313-manylinux_2_17_x86_64.whl"],
+            "2.0": ["sdistfall-2.0.tar.gz"],
+        },
+    )
+    (py,) = build_targets(["3.13"], ["pyodide"])
+    ranged = requirement_to_package("sdistfall>=1.0", "requirements.txt")
+    fill_all([ranged])
+    (row,) = check([Source("x", [ranged])], [py])
+    assert row.results[py] is Status.MISSING
+
+
+def test_uv_lock_pin_without_a_file_for_a_target_stays_missing(tmp_path):
+    # A lockfile pins its version, so a target with no file for it is missing, not unknown (#929).
+    (tmp_path / "uv.lock").write_text(
+        """
+version = 1
+
+[[package]]
+name = "pinfall"
+version = "2.0"
+source = { registry = "https://pypi.org/simple" }
+wheels = [{ url = "https://files.pythonhosted.org/packages/pinfall-2.0-cp313-cp313-win_amd64.whl", hash = "sha256:00" }]
+""",
+        encoding="utf-8",
+    )
+    (src,) = load_inputs([str(tmp_path)])
+    (lin,) = build_targets(["3.13"], ["linux-x86_64"])
+    (row,) = [r for r in check([src], [lin]) if r.package.name == "pinfall"]
+    assert row.results[lin] is Status.MISSING
 
 
 def test_lookup_errors_are_unknown(fake_pypi):
