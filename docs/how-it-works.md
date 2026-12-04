@@ -31,7 +31,8 @@ bound, or for `==3.14.*`, `~=3.14.0` or `!=3.15.*` on Python 3.15, still counts,
 it (see [uv.lock](inputs.md#uvlock)).
 For a range or a bare name, a target that the newest matching release has no file pip would take for (no matching wheel,
 and no sdist, or only one `--only-binary` forbids) shows `unknown`, not `missing`: pip installs an older release in the
-range that has one (see [differences](differences.md#version-ranges)). A pin shows `missing`.
+range that has one (see [differences](differences.md#version-ranges)). When no other release the range allows has a file
+pip would take there, or for a pin, it shows `missing`.
 
 Distinct resolutions appear as separate rows in text, Markdown and JSON, each with its selected version and only
 that Python's eligible files. Targets using another resolution show `–` (`n/a` in JSON). Identical resolutions share

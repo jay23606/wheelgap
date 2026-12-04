@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- For a version range or bare name, a target where the newest matching release has no file pip would take now shows `unknown` rather than `missing`, since pip installs an older release in the range that has one; pinned versions and lockfiles still show `missing`.
+- For a version range or bare name, a target where the newest matching release has no file pip would take, but an older release the range allows does, now shows `unknown` rather than `missing`, since pip installs that older release; with no such release it stays `missing`, as do pinned versions and lockfiles (#929, thanks [@jay23606](https://github.com/jay23606))
 - Docs: the [`AGENTS.md` block](https://wheelgap.github.io/wheelgap/agents/#for-your-projects-agentsmd) tells a coding agent what to do when an install fails building a package: run `--from-log` on the output for the release with a wheel, before reaching for compilers and system packages
 - `wheelgap lockdown` no longer names `--fix` in its notes, a flag it turns on itself: they say `lockdown`, and the "no wheel on the gap wheel list fills these gaps" note isn't printed under it, since the plan already gives each package's way out. `--json` is unchanged (#930, thanks [@omarelshamy25x](https://github.com/omarelshamy25x))
 - Add a read-only MCP `check_project` tool to discover a project's input and deployment targets before checking wheels and suggesting fixes; return no verdict when targets cannot be determined. (#919, thanks [@AdityaSreevatsaK](https://github.com/AdityaSreevatsaK))

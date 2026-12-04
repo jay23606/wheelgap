@@ -642,3 +642,38 @@ def test_lock_environments_label_names_several_locks():
     assert lock_environments_note([uv, pdm], ["win-amd64"], [lin], "default targets").endswith(
         "which leave out win-amd64: checking the default targets they all cover (linux-x86_64)"
     )
+
+
+def test_range_whose_older_releases_have_no_file_here_stays_missing(fake_pypi, monkeypatch):
+    # The older release has a wheel for macOS only, so on Linux pip has nothing to fall back to (#929).
+    monkeypatch.setitem(
+        FAKE_INDEX,
+        "nofallback",
+        {
+            "1.0": ["nofallback-1.0-cp313-cp313-macosx_11_0_arm64.whl"],
+            "2.0": ["nofallback-2.0-cp313-cp313-win_amd64.whl"],
+        },
+    )
+    (lin,) = build_targets(["3.13"], ["linux-x86_64"])
+    ranged = requirement_to_package("nofallback>=1.0", "requirements.txt")
+    fill_all([ranged])
+    (row,) = check([Source("x", [ranged])], [lin])
+    assert row.results[lin] is Status.MISSING
+    assert lin not in row.unknown_reasons
+
+
+def test_range_whose_older_release_builds_here_is_unknown(fake_pypi, monkeypatch):
+    # pip falls back to 1.0's sdist on Linux and builds it, so the install may work: not `missing` (#929).
+    monkeypatch.setitem(
+        FAKE_INDEX,
+        "sdistback",
+        {
+            "1.0": ["sdistback-1.0.tar.gz"],
+            "2.0": ["sdistback-2.0-cp313-cp313-win_amd64.whl"],
+        },
+    )
+    (lin,) = build_targets(["3.13"], ["linux-x86_64"])
+    ranged = requirement_to_package("sdistback>=1.0", "requirements.txt")
+    fill_all([ranged])
+    (row,) = check([Source("x", [ranged])], [lin])
+    assert row.results[lin] is Status.UNKNOWN

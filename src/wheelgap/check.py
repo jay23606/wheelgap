@@ -1640,6 +1640,13 @@ def check(sources: list[Source], targets: list[Target]) -> list[Row]:
                     # would take at all (no wheel, and no sdist unless --only-binary) lets an older one install.
                     and not (files and not resolved.only_binary and has_sdist(files))
                     and (pkg.spec is not None or pkg.version_from_index or resolved.version_from_index)
+                    # ... and only when one of the other releases it allows has a file pip would take here. With none
+                    # (a single release, or the others need another Python), the install fails: that's `missing`.
+                    and (
+                        resolved.older_files is None
+                        or status_for(resolved.older_files, t, only_binary=resolved.only_binary)
+                        in (Status.WHEEL, Status.SOURCE)
+                    )
                 ):
                     # A range or a bare name: pip takes the newest release that has a file here, so an older release
                     # in the range may install where the newest one checked has none (#929).
