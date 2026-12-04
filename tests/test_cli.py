@@ -3168,6 +3168,7 @@ def _assert_matches_output_schema(data):
             "gap_wheel",
             "fix",
             "pip_refuses",
+                "unknown_reasons",
         }
         assert isinstance(pkg["name"], str) and pkg["name"]
         assert pkg["version"] is None or isinstance(pkg["version"], str)
@@ -5221,21 +5222,21 @@ def test_range_split_both_releases_with_different_gaps_counts_as_one_package(cap
     assert code == 1
     assert "· 1 package ·" in out
     assert "3.9 linux-x86_64   1 from source" in out
-    assert "3.13 linux-x86_64  1 missing" in out
-    assert "1 of 1 package has gaps: 1 can't install at all." in out
+    assert "3.13 linux-x86_64  1 unknown" in out
+    assert "1 of 1 package has gaps: 1 unknown." in out
 
     code, out, _ = run(capsys, *base, "-q", "--color", "never")
     assert code == 1
     assert out.splitlines() == [
-        "1 of 1 package has gaps: 1 can't install at all.",
+        "1 of 1 package has gaps: 1 unknown.",
         "gaps: bothgaps",
-        "blocking 3.13: none (every gap on 3.13 is on 3.9 too)",
+        "blocking 3.13: none known (1 package couldn't be checked)",
     ]
 
     code, out, _ = run(capsys, *base, "--markdown")
     assert code == 1
     assert "### wheelgap: 1 of 1 package has gaps" in out
-    assert "1 of 1 package has gaps: 1 can't install at all." in out
+    assert "1 of 1 package has gaps: 1 unknown." in out
 
     code, out, _ = run(capsys, *base, "--json")
     assert code == 1
@@ -5246,7 +5247,7 @@ def test_range_split_both_releases_with_different_gaps_counts_as_one_package(cap
         "with_gaps": 1,
         "per_target": {
             "3.9 linux-x86_64": {"source": 1, "missing": 0, "unknown": 0},
-            "3.13 linux-x86_64": {"source": 0, "missing": 1, "unknown": 0},
+            "3.13 linux-x86_64": {"source": 0, "missing": 0, "unknown": 1},
         },
     }
     _assert_matches_output_schema(data)

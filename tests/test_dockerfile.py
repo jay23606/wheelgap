@@ -8076,8 +8076,8 @@ def test_github_annotations_with_dockerfile_inputs_names_top_file_when_included(
     ) in out
     # 2. Two includes deep: names top file only (not reqs/mid.txt)
     assert (
-        "::error file=reqs/deep/leaf.txt,line=1,title=winonly 311%3A can't install::"
-        "winonly 311 can't install on musl-aarch64 (installed by Dockerfile:4, through requirements.txt)."
+        "::error file=reqs/deep/leaf.txt,line=1,title=winonly 311%3A couldn't be checked::"
+        "winonly 311 couldn't be checked on musl-aarch64 (installed by Dockerfile:4, through requirements.txt)."
     ) in out
     assert "mid.txt" not in out
     # 3. Package from -r inside the -c file: names the -c file, which is what leads to it from the RUN line
