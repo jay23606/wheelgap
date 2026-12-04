@@ -1093,10 +1093,10 @@ def _fill_simple_data(pkg: Package, data: dict, python: str | None) -> Package:
         # allows, counting only files whose Requires-Python admits `python`, as pip does when it falls back.
         ranged = pkg.spec or pkg.prereleases is not None  # resolved per Python; a bare name is resolved once
         others = {
-            v: kept
+            v: names
             for v, es in live.items()
             if v != chosen
-            and (kept := [e["filename"] for e in es if not ranged or _supports_python(e, python, "requires-python")])
+            and (names := [e["filename"] for e in es if not ranged or _supports_python(e, python, "requires-python")])
         }
         keep_pre = pkg.prereleases is not False  # as in _other_matching_files
         pkg.older_files = (
