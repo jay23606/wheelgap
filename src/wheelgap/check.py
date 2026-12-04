@@ -1644,7 +1644,9 @@ def check(sources: list[Source], targets: list[Target]) -> list[Row]:
                     # (a single release, or the others need another Python), the install fails: that's `missing`.
                     and (
                         resolved.older_files is None
-                        or status_for(resolved.older_files, t, only_binary=resolved.only_binary)
+                        or status_for(
+                            resolved.older_files, t, only_binary=resolved.only_binary, no_binary=resolved.no_binary
+                        )
                         in (Status.WHEEL, Status.SOURCE)
                     )
                 ):
